@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' https://gc.zgo.at; img-src 'self' https://sunsetpatch.goatcounter.com; connect-src 'self' https://sunsetpatch.goatcounter.com; base-uri 'none'">
+<title>New Relic deployments.json replacement: changeTrackingCreateEvent (REST v2 ends July 31, 2027)</title>
+<meta name="description" content="Replace New Relic deployments.json and deployments.xml deploy markers before July 31, 2027: the changeTrackingCreateEvent NerdGraph mutation, headers, required fields and what changes.">
+<link rel="canonical" href="https://beingrealfrank.github.io/sunsetpatch/new-relic-deployments-json-to-nerdgraph-change-tracking.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://sunsetpatch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">Sunsetpatch</a><nav><a href="./#check">Free check</a><a href="./#prices">Prices</a><a href="guides.html">Guides</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">New Relic · July 31, 2027</p>
+<h1>Replace deployments.json: New Relic deploy markers on NerdGraph</h1>
+
+<p>If a CI job records releases with <code>POST https://api.newrelic.com/v2/applications/{app_id}/deployments.json</code> or <code>deployments.xml</code>, it stops working on July 31, 2027, when New Relic retires the REST API v2 and Deployments v0 (<a href="https://docs.newrelic.com/eol/2026/07/eol-07-31-26-rest-api-v2" rel="noopener">New Relic's end-of-life notice</a>). The replacement is the <code>changeTrackingCreateEvent</code> NerdGraph mutation (<a href="https://docs.newrelic.com/docs/apis/rest-api-v2/migrate-to-nerdgraph/" rel="noopener">New Relic's migration guide</a>).</p>
+<h2>What changes</h2>
+<ul>
+<li><b>Endpoint:</b> <code>POST https://api.newrelic.com/graphql</code> (EU: <code>https://api.eu.newrelic.com/graphql</code>) instead of the REST path.</li>
+<li><b>Headers:</b> <code>Content-Type: application/json</code> and <code>Api-Key: &lt;your user API key&gt;</code>. You can reuse the user API key you already use for REST. The REST header <code>X-Api-Key</code> is not the NerdGraph header name.</li>
+<li><b>Required fields:</b> the deployment category and type (<code>category: "deployment"</code>, <code>type: "basic"</code>), the deployment <code>version</code>, and an <code>entitySearch</code> query that finds the application, for example by application id (<code>domainId = '&lt;app id&gt;' AND domain = 'APM'</code>; add <code>AND accountId = ...</code> if the id matches more than one entity) or by entity GUID.</li>
+<li><b>Optional fields:</b> user, description, short description, changelog, commit, deep link, group id, custom attributes, and a timestamp that must be within 24 hours of now.</li>
+<li><b>REST <code>revision</code> becomes <code>version</code>.</b> The field names differ, so a straight URL swap does not work.</li>
+<li>There is no delete mutation for deployments.</li>
+</ul>
+<h2>The shape of the request</h2>
+<pre>mutation {
+  changeTrackingCreateEvent(changeTrackingEvent: {
+    categoryAndTypeData: {
+      kind: { category: "deployment", type: "basic" }
+      categoryFields: { deployment: { version: "1.2.3" } }
+    }
+    entitySearch: { query: "domainId = '&lt;app id&gt;' AND domain = 'APM'" }
+    user: "ci"
+    description: "Release 1.2.3"
+  }) {
+    changeTrackingEvent { changeTrackingId timestamp }
+  }
+}</pre>
+<p>This is the structure from New Relic's guide; copy the exact, current example from the guide before you use it, and check the response fields it requests.</p>
+<h2>An older mutation exists</h2>
+<p>New Relic says the separate <code>changeTrackingCreateDeployment</code> mutation (a version and an entity GUID) is not being retired and continues to work, but has limited functionality. New Relic recommends <code>changeTrackingCreateEvent</code>. Agents older than January 2026 cannot report deployment markers.</p>
+<h2>Find every marker</h2>
+<pre>grep -rnE "deployments\.(json|xml)|applications/[^/ ]+/deployments|api\.newrelic\.com/v2" .</pre>
+<p>Check CI configs, release scripts, Terraform <code>local-exec</code> blocks and Makefiles, not only application code. The <a href="./#check">free check</a> does this in your browser.</p>
+
+<div class="stat"><p><b>Deploy scripts to move?</b></p><p>Run the free check on your repo and send the output for a fixed-price quote.</p><p><a class="btn" href="./#check">Run the free check</a> <a class="btn ghost" href="./#prices">See fixed prices</a></p></div>
+</main>
+<footer class="wrap foot">Sunsetpatch · Frank Gilroy · 147 W Orvilla Rd, Hatfield, PA 19440, USA · <a href="terms.html">Terms</a><br>Not affiliated with or endorsed by Apple, Google, Microsoft, HubSpot or Keap. Dates are from the vendors' own pages, checked November 16, 2026.</footer>
+</body>
+</html>

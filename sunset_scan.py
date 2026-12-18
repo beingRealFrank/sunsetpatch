@@ -62,6 +62,14 @@ PACKS = {
         "replacement": "Google Merchant API (https://merchantapi.googleapis.com/)",
         "replacement_url": "https://developers.google.com/merchant/api/guides/compatibility/overview",
     },
+    "newrelic": {
+        "name": "New Relic REST API v2 and Deployments v0",
+        "cutoff": "2027-07-31",
+        "hard": True,
+        "source": "https://docs.newrelic.com/eol/2026/07/eol-07-31-26-rest-api-v2",
+        "replacement": "NerdGraph (GraphQL), NRQL and change tracking",
+        "replacement_url": "https://docs.newrelic.com/docs/apis/rest-api-v2/migrate-to-nerdgraph/",
+    },
     "keap": {
         "name": "Keap (Infusionsoft) XML-RPC API",
         "cutoff": "2027-03-15 (deprecation, no support)",
@@ -152,6 +160,20 @@ RULES = [
     ("google-content", "sdk", r"google-api-python-client|googleapis\b|google/apiclient|google-api-php-client|google-api-services-content|googleapis/google-api-go-client|google-api-ruby-client|Google\.Apis\.ShoppingContent",
      "Google API client that includes the Content API; check whether the Content API is still used and move to the Merchant API client."),
 
+    # ---------------- New Relic REST v2 ----------------
+    ("newrelic", "host-v2", r"api\.(?:eu\.)?newrelic\.com/v2/",
+     "New Relic REST API v2 endpoint; end of life 2027-07-31. Move to NerdGraph (https://api.newrelic.com/graphql), NRQL or change tracking."),
+    ("newrelic", "deployments", r"deployments\.(?:json|xml)|(?:api|rpm)\.(?:eu\.)?newrelic\.com/deployments|applications/[^/\s\"'`]+/deployments",
+     "Deployment marker (REST v2 or Deployments v0). Use the changeTrackingCreateEvent mutation on NerdGraph (category deployment, version required, entitySearch by application id or GUID); header Api-Key with a user API key."),
+    ("newrelic", "alerts-v2", r"/v2/alerts_(?:violations|incidents|channels|events)|alerts_(?:violations|incidents|channels|events)\.json",
+     "Alerts REST v2 endpoint that is retired (violations, incidents, channels, events). Incidents/violations: aiIssues in NerdGraph; channels: Notification Workflows and Destinations; events: change tracking (some accounts: ask New Relic Support). Policies and conditions endpoints are NOT retired."),
+    ("newrelic", "metrics", r"applications/[^/\s\"'`]+/(?:metrics|hosts|instances)|metrics/data\.json|metric_data",
+     "REST v2 metric, host or instance call; rewrite as NRQL (actor.nrql), for example FACET host. Response format changes."),
+    ("newrelic", "entities", r"/v2/(?:applications|key_transactions|mobile_applications|browser_applications)(?:[./?\s\"'`]|$)",
+     "REST v2 entity listing; use NerdGraph entitySearch (domain APM, MOBILE, BROWSER or type KEY_TRANSACTION)."),
+    ("newrelic", "sdk", r"\bnewrelic-api\b|new_relic_api|newrelic_api|NewRelic::Api|newrelic-rest|rpm_contrib|newrelic-deploy",
+     "Library that wraps the REST v2 API; check that its version targets NerdGraph before 2027-07-31."),
+
     # ---------------- Keap ----------------
     ("keap", "endpoint", r"infusionsoft\.com/(?:crm/)?(?:api/)?xmlrpc|/crm/xmlrpc|api/xmlrpc",
      "Keap XML-RPC endpoint; deprecated, no support from March 2027. Move to REST v2."),
@@ -174,6 +196,7 @@ ANCHORS = {
     "hubspot": {"v1-v3-legacy", "hapikey", "sdk", "host"},
     "keap": {"endpoint", "sdk"},
     "google-content": {"endpoint", "client"},
+    "newrelic": {"host-v2", "deployments", "alerts-v2", "sdk"},
 }
 
 # Apple Ads v5 -> Platform API v1 path mapping (first match wins). {m} = HTTP method if known.
@@ -306,7 +329,7 @@ def scan_file(path, packs):
 
 def dedupe(hits):
     """One finding per (file, line, pack); keep the most specific rule, list the others in 'also'."""
-    pri = {"path": 0, "endpoint": 0, "reports": 1, "method": 1, "nested": 2, "resource": 3, "sdk": 8, "host": 9}
+    pri = {"path": 0, "endpoint": 0, "deployments": 0, "alerts-v2": 0, "host-v2": 4, "reports": 1, "method": 1, "nested": 2, "resource": 3, "sdk": 8, "host": 9}
     groups = {}
     for h in hits:
         groups.setdefault((h["file"], h["line"], h["pack"]), []).append(h)
@@ -337,6 +360,7 @@ PATH_HINTS = {
     "hubspot": re.compile(r"hubspot", re.I),
     "keap": re.compile(r"keap|infusion", re.I),
     "google-content": re.compile(r"merchant|shopping|gmc|content[_-]?api|feed|product", re.I),
+    "newrelic": re.compile(r"new[_-]?relic|(^|[/_.-])nr([/_.-]|$)|deploy", re.I),
 }
 
 

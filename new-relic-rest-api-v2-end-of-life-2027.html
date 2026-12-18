@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' https://gc.zgo.at; img-src 'self' https://sunsetpatch.goatcounter.com; connect-src 'self' https://sunsetpatch.goatcounter.com; base-uri 'none'">
+<title>New Relic REST API v2 end of life July 31, 2027: what to migrate to NerdGraph</title>
+<meta name="description" content="New Relic REST API v2 and Deployments v0 reach end of life on July 31, 2027. What is retired and not, and the NerdGraph, NRQL and change tracking replacement for each call.">
+<link rel="canonical" href="https://beingrealfrank.github.io/sunsetpatch/new-relic-rest-api-v2-end-of-life-2027.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://sunsetpatch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">Sunsetpatch</a><nav><a href="./#check">Free check</a><a href="./#prices">Prices</a><a href="guides.html">Guides</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">New Relic · July 31, 2027</p>
+<h1>New Relic REST API v2 ends July 31, 2027: moving to NerdGraph</h1>
+
+<p>New Relic's notice says <em>"End of life effective: July 31, 2027"</em> for the REST API v2 (<code>https://api.newrelic.com/v2/</code> and the EU host) and the Deployments v0 API. It was published July 28, 2026, and the URL path says 2026 but the end of life is in 2027. After that date <em>"any integrations, scripts, or tools that call the REST API v2 endpoints listed above will stop working"</em> (<a href="https://docs.newrelic.com/eol/2026/07/eol-07-31-26-rest-api-v2" rel="noopener">New Relic's end-of-life notice</a>). The replacement is NerdGraph (GraphQL), NRQL and change tracking.</p>
+<h2>What is retired, and what is not</h2>
+<ul>
+<li><b>Retired:</b> the REST v2 API including the Alerts endpoints <code>alerts_violations</code>, <code>alerts_incidents</code>, <code>alerts_channels</code> and <code>alerts_events</code>, and the Deployments v0 API (<code>deployments.xml</code>), on the US and EU hosts.</li>
+<li><b>Not retired:</b> <code>/alerts_policies</code>, <code>/alerts_conditions</code>, <code>/alerts_nrql_conditions</code>, <code>/alerts_external_service_conditions</code>, <code>/alerts_synthetics_conditions</code>, <code>/alerts_location_failure_conditions/policies</code> and <code>/alerts_entity_conditions</code>; NerdGraph itself; and agent data ingest for supported agents.</li>
+</ul>
+<h2>Old call to new call</h2>
+<table class="dates">
+<tr><th>REST v2</th><th>New Relic's replacement</th></tr>
+<tr><td>Applications list, show, update, delete</td><td>NerdGraph <code>entitySearch</code> (domain APM, type APPLICATION), <code>entity(guid:)</code>, <code>agentApplicationSettingsUpdate</code>, <code>agentApplicationDelete</code></td></tr>
+<tr><td>Metric data</td><td>NRQL through <code>actor.nrql</code>; the response format changes. New Relic gives a mapping table (for example <code>average_response_time</code> becomes <code>average(newrelic.timeslice.value) * 1000</code>)</td></tr>
+<tr><td>Hosts and instances</td><td>NRQL with <code>FACET host</code></td></tr>
+<tr><td>Key transactions, mobile, browser</td><td><code>entitySearch</code> with type <code>KEY_TRANSACTION</code> or domain <code>MOBILE</code> or <code>BROWSER</code>; create with <code>agentApplicationCreateMobile</code> or <code>agentApplicationCreateBrowser</code></td></tr>
+<tr><td>Deployments (<code>deployments.json</code>, <code>deployments.xml</code>)</td><td>The <code>changeTrackingCreateEvent</code> mutation. See the <a href="new-relic-deployments-json-to-nerdgraph-change-tracking.html">deployment marker guide</a></td></tr>
+<tr><td>Alerts incidents and violations</td><td><code>account { aiIssues { ... } }</code> in NerdGraph</td></tr>
+<tr><td>Alerts channels</td><td>No direct NerdGraph query: use Notification Workflows (<code>aiWorkflows</code>) and Destinations, or Terraform</td></tr>
+<tr><td>Alerts events</td><td>Change tracking for most accounts. Accounts using the alert-events feature flag have no direct replacement today and are handled case by case by New Relic Support</td></tr>
+</table>
+<p>New Relic says detailed Alerts migration guidance will follow in a supplemental announcement, so do not plan that part yet. The failure response after the end-of-life date is not specified on the pages I read.</p>
+<h2>Do now</h2>
+<ol>
+<li>Find every caller: scripts, CI jobs, dashboards and cron tasks. The <a href="./#check">free check</a> has a New Relic pack and lists each call with file and line.</li>
+<li>Start with deployment markers: they are the most common REST v2 call and the easiest to move.</li>
+<li>Replace metric queries with NRQL last; the response shape changes.</li>
+</ol>
+
+<div class="stat"><p><b>Scripts still on REST v2?</b></p><p>Run the free check, then send the output for a fixed-price quote.</p><p><a class="btn" href="./#check">Run the free check</a> <a class="btn ghost" href="./#prices">See fixed prices</a></p></div>
+</main>
+<footer class="wrap foot">Sunsetpatch · Frank Gilroy · 147 W Orvilla Rd, Hatfield, PA 19440, USA · <a href="terms.html">Terms</a><br>Not affiliated with or endorsed by Apple, Google, Microsoft, HubSpot or Keap. Dates are from the vendors' own pages, checked November 16, 2026.</footer>
+</body>
+</html>

@@ -41,6 +41,14 @@
    "replacement": "Google Merchant API (https://merchantapi.googleapis.com/)",
    "replacement_url": "https://developers.google.com/merchant/api/guides/compatibility/overview"
   },
+  "newrelic": {
+   "name": "New Relic REST API v2 and Deployments v0",
+   "cutoff": "2027-07-31",
+   "hard": true,
+   "source": "https://docs.newrelic.com/eol/2026/07/eol-07-31-26-rest-api-v2",
+   "replacement": "NerdGraph (GraphQL), NRQL and change tracking",
+   "replacement_url": "https://docs.newrelic.com/docs/apis/rest-api-v2/migrate-to-nerdgraph/"
+  },
   "keap": {
    "name": "Keap (Infusionsoft) XML-RPC API",
    "cutoff": "2027-03-15 (deprecation, no support)",
@@ -256,6 +264,42 @@
    "msg": "Google API client that includes the Content API; check whether the Content API is still used and move to the Merchant API client."
   },
   {
+   "pack": "newrelic",
+   "id": "host-v2",
+   "re": "api\\.(?:eu\\.)?newrelic\\.com/v2/",
+   "msg": "New Relic REST API v2 endpoint; end of life 2027-07-31. Move to NerdGraph (https://api.newrelic.com/graphql), NRQL or change tracking."
+  },
+  {
+   "pack": "newrelic",
+   "id": "deployments",
+   "re": "deployments\\.(?:json|xml)|(?:api|rpm)\\.(?:eu\\.)?newrelic\\.com/deployments|applications/[^/\\s\\\"'`]+/deployments",
+   "msg": "Deployment marker (REST v2 or Deployments v0). Use the changeTrackingCreateEvent mutation on NerdGraph (category deployment, version required, entitySearch by application id or GUID); header Api-Key with a user API key."
+  },
+  {
+   "pack": "newrelic",
+   "id": "alerts-v2",
+   "re": "/v2/alerts_(?:violations|incidents|channels|events)|alerts_(?:violations|incidents|channels|events)\\.json",
+   "msg": "Alerts REST v2 endpoint that is retired (violations, incidents, channels, events). Incidents/violations: aiIssues in NerdGraph; channels: Notification Workflows and Destinations; events: change tracking (some accounts: ask New Relic Support). Policies and conditions endpoints are NOT retired."
+  },
+  {
+   "pack": "newrelic",
+   "id": "metrics",
+   "re": "applications/[^/\\s\\\"'`]+/(?:metrics|hosts|instances)|metrics/data\\.json|metric_data",
+   "msg": "REST v2 metric, host or instance call; rewrite as NRQL (actor.nrql), for example FACET host. Response format changes."
+  },
+  {
+   "pack": "newrelic",
+   "id": "entities",
+   "re": "/v2/(?:applications|key_transactions|mobile_applications|browser_applications)(?:[./?\\s\\\"'`]|$)",
+   "msg": "REST v2 entity listing; use NerdGraph entitySearch (domain APM, MOBILE, BROWSER or type KEY_TRANSACTION)."
+  },
+  {
+   "pack": "newrelic",
+   "id": "sdk",
+   "re": "\\bnewrelic-api\\b|new_relic_api|newrelic_api|NewRelic::Api|newrelic-rest|rpm_contrib|newrelic-deploy",
+   "msg": "Library that wraps the REST v2 API; check that its version targets NerdGraph before 2027-07-31."
+  },
+  {
    "pack": "keap",
    "id": "endpoint",
    "re": "infusionsoft\\.com/(?:crm/)?(?:api/)?xmlrpc|/crm/xmlrpc|api/xmlrpc",
@@ -308,6 +352,12 @@
   "google-content": [
    "client",
    "endpoint"
+  ],
+  "newrelic": [
+   "alerts-v2",
+   "deployments",
+   "host-v2",
+   "sdk"
   ]
  },
  "apple_map": [
@@ -483,6 +533,7 @@
   "ews": "(^|[/_.-])ews([/_.-]|$)|exchange",
   "hubspot": "hubspot",
   "keap": "keap|infusion",
-  "google-content": "merchant|shopping|gmc|content[_-]?api|feed|product"
+  "google-content": "merchant|shopping|gmc|content[_-]?api|feed|product",
+  "newrelic": "new[_-]?relic|(^|[/_.-])nr([/_.-]|$)|deploy"
  }
 }
