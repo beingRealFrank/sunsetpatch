@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' https://gc.zgo.at; img-src 'self' https://sunsetpatch.goatcounter.com; connect-src 'self' https://sunsetpatch.goatcounter.com; base-uri 'none'">
+<title>Content API for Shopping HTTP 410 Gone (content_api_sunset): what it means and what to do</title>
+<meta name="description" content="Why Content API for Shopping requests return HTTP 410 Gone with content_api_sunset since September 2026, and how to move to the Merchant API.">
+<link rel="canonical" href="https://beingrealfrank.github.io/sunsetpatch/content-api-for-shopping-410-gone-content-api-sunset.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://sunsetpatch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">Sunsetpatch</a><nav><a href="./#check">Free check</a><a href="./#prices">Prices</a><a href="guides.html">Guides</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">Google Content API for Shopping</p>
+<h1>Content API for Shopping returns 410 Gone: it is the sunset, not an outage</h1>
+
+<p>If your Merchant Center feed or inventory job started failing with <code>HTTP 410 Gone</code> against <code>shoppingcontent.googleapis.com</code>, this is the Content API for Shopping sunset, not an outage. Google says requests from clients without an active extension <em>"intermittently fail with an HTTP 410 Gone status code"</em> from September 1, 2026, with the error reason <code>content_api_sunset</code>, and failures become more frequent until all requests fail at decommissioning in early 2027 (<a href="https://developers.google.com/shopping-content/guides/sunset" rel="noopener">Google's sunset page</a>). Failed requests do not count against your quota.</p>
+<h2>What it means</h2>
+<ul>
+<li>The failures are intermittent by design, so a retry sometimes works. Do not treat that as a fix: the rate rises over time.</li>
+<li>An extension exempts a Cloud project until its approved window ends, but the request form closed on December 11, 2026 and an extension cannot outlast the final decommissioning.</li>
+<li>The fix is to move the calls to the Merchant API. The <a href="google-content-api-for-shopping-to-merchant-api.html">migration guide</a> has the endpoint map and the field changes.</li>
+</ul>
+<h2>How to confirm it is this</h2>
+<p>Look at the response body for the reason <code>content_api_sunset</code>. If you see it, the call is on the old API. Then find every place your code makes such calls with the <a href="./#check">free check</a>.</p>
+
+<div class="stat"><p><b>Calls failing right now?</b></p><p>Run the free check on your code, then send the output for a fixed-price quote.</p><p><a class="btn" href="./#check">Run the free check</a> <a class="btn ghost" href="./#prices">See fixed prices</a></p></div>
+</main>
+<footer class="wrap foot">Sunsetpatch · Frank Gilroy · 147 W Orvilla Rd, Hatfield, PA 19440, USA · <a href="terms.html">Terms</a><br>Not affiliated with or endorsed by Apple, Google, Microsoft, HubSpot or Keap. Dates are from the vendors' own pages, checked November 16, 2026.</footer>
+</body>
+</html>

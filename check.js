@@ -83,7 +83,7 @@
       var files = {}; code.forEach(function (f) { files[f.file] = 1; });
       var nf = Object.keys(files).length, d = daysLeft(info.cutoff), sz = size(code.length, nf);
       summary.push(info.name + ": " + code.length + " code findings in " + nf + " files (size " + sz + "), cutoff " + info.cutoff);
-      html += "<h3>" + esc(info.name) + ' <span class="' + (info.hard ? "bad" : "warn") + '">' + esc(info.cutoff) + (info.hard ? " · hard cutoff" : " · unsupported") + (d !== null ? " · " + d + " days left" : "") + "</span></h3>";
+      html += "<h3>" + esc(info.name) + ' <span class="' + (info.hard ? "bad" : "warn") + '">' + esc(info.cutoff) + (info.hard ? " · hard cutoff" : " · unsupported") + (d !== null ? (d < 0 ? " · already past" : " · " + d + " days left") : "") + "</span></h3>";
       html += "<p>" + code.length + " code findings in " + nf + " file(s); estimated size <b>" + sz + "</b>. Replacement: <a href=\"" + esc(info.replacement_url) + '" rel="noopener">' + esc(info.replacement) + "</a>.</p>";
       html += '<table class="res"><tr><th>Where</th><th>Code</th><th>What to change</th></tr>';
       fs.sort(function (a, b) { return (a.docs - b.docs) || a.file.localeCompare(b.file) || a.line - b.line; }).slice(0, 400).forEach(function (f) {

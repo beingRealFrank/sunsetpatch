@@ -54,6 +54,14 @@ PACKS = {
         "replacement": "HubSpot date-based API versions (e.g. 2026-09)",
         "replacement_url": "https://developers.hubspot.com/docs/api-reference/legacy/migration-guide",
     },
+    "google-content": {
+        "name": "Google Content API for Shopping (v2.1)",
+        "cutoff": "2026-08-18 sunset (requests already fail intermittently; full shutdown early 2027)",
+        "hard": True,
+        "source": "https://developers.google.com/shopping-content/guides/sunset",
+        "replacement": "Google Merchant API (https://merchantapi.googleapis.com/)",
+        "replacement_url": "https://developers.google.com/merchant/api/guides/compatibility/overview",
+    },
     "keap": {
         "name": "Keap (Infusionsoft) XML-RPC API",
         "cutoff": "2027-03-15 (deprecation, no support)",
@@ -120,6 +128,30 @@ RULES = [
     ("hubspot", "sdk", r"@hubspot/api-client|hubspot-api-client|\bhubspot3\b|hubspot/api-client|HubSpot\\Factory|hubspot-php",
      "HubSpot SDK; check the version targets date-based APIs."),
 
+    # ---------------- Google Content API for Shopping ----------------
+    ("google-content", "endpoint", r"shoppingcontent\.googleapis\.com|content\.googleapis\.com/content/v2|googleapis\.com/content/v2(?:\.1)?/",
+     "Content API for Shopping endpoint. It sunset on 2026-08-18 and fails intermittently with HTTP 410 now; move to https://merchantapi.googleapis.com/{sub-api}/v1/ (Google's compatibility guide)."),
+    ("google-content", "client", r"build\(\s*[\"']content[\"']\s*,\s*[\"']v2(?:\.1)?[\"']|google\.content\(|content_v2_1|ContentV2_1|Google\.Apis\.ShoppingContent|google\.golang\.org/api/content/v2|com\.google\.api\.services\.content|Google[_\\]Service[_\\]ShoppingContent|\bShoppingContent\b",
+     "Content API client library. Merchant API has its own client libraries (Python, Node.js, Java, PHP, .NET, Go, Ruby); registration of your Cloud project is required once."),
+    ("google-content", "products-write", r"\.products(?:\(\))?\.(?:insert|update|delete)\b|ProductsService[^\n]{0,30}(?:Insert|Update|Delete)",
+     "products.insert/update/delete become productInputs.insert/patch/delete and need a dataSource; products are no longer written directly. Names are accounts/{account}/products/{languageCode~feedLabel~offerId}."),
+    ("google-content", "products-read", r"\.products(?:\(\))?\.(?:get|list)\b",
+     "products.get/list become GET products/v1/accounts/{account}/products[/{product}]; the product id format changes (contentLanguage~feedLabel~offerId, no channel). Store the returned name."),
+    ("google-content", "productstatuses", r"\.productstatuses(?:\(\))?\.(?:get|list)\b|\bproductstatuses\b",
+     "productstatuses is removed; status is part of the Product resource (productStatus) from products.get/list."),
+    ("google-content", "custombatch", r"custombatch|customBatch",
+     "No customBatch in Merchant API: use async calls or HTTP batching."),
+    ("google-content", "inventory", r"\.(?:inventory|localinventory|regionalinventory)(?:\(\))?\.(?:set|insert|custombatch|get|list)\b",
+     "Inventory moves to inventories/v1/accounts/{a}/products/{p}/localInventories or regionalInventories (insert, list, delete). inventory.set has no confirmed exact equivalent: check Google's inventories guide."),
+    ("google-content", "reports", r"\.reports(?:\(\))?\.search\b|MerchantPerformanceView|\bProductPerformanceView\b|\bBestSellers",
+     "Reports use POST reports/v1/accounts/{a}/reports:search; table names become snake_case (product_performance_view), segment prefixes are dropped, ctr -> clickThroughRate."),
+    ("google-content", "fields", r"\btargetCountry\b|\bfeedId\b|[\"']channel[\"']\s*:\s*[\"'](?:online|local)[\"']",
+     "Renamed fields: targetCountry -> feedLabel, feedId -> dataSource parameter, channel removed (local products: legacy_local=true)."),
+    ("google-content", "other-services", r"\.(?:datafeeds|datafeedstatuses|accountstatuses|accounttax|shippingsettings|liasettings|orders|orderreturns|orderinvoices|ordertrackingsignals|pos|returnaddress|returnpolicy|collections|promotions|accounts)(?:\(\))?\.(?:insert|list|get|update|delete|custombatch|fetchnow|search|create|patch)\b",
+     "Other Content API service: check Google's per-service compatibility page. Orders, returns, pos, orderinvoices and ordertrackingsignals had no confirmed Merchant API mapping when this scanner was updated."),
+    ("google-content", "sdk", r"google-api-python-client|googleapis\b|google/apiclient|google-api-php-client|google-api-services-content|googleapis/google-api-go-client|google-api-ruby-client|Google\.Apis\.ShoppingContent",
+     "Google API client that includes the Content API; check whether the Content API is still used and move to the Merchant API client."),
+
     # ---------------- Keap ----------------
     ("keap", "endpoint", r"infusionsoft\.com/(?:crm/)?(?:api/)?xmlrpc|/crm/xmlrpc|api/xmlrpc",
      "Keap XML-RPC endpoint; deprecated, no support from March 2027. Move to REST v2."),
@@ -141,6 +173,7 @@ ANCHORS = {
     "ews": {"endpoint", "sdk", "soap", "scope"},
     "hubspot": {"v1-v3-legacy", "hapikey", "sdk", "host"},
     "keap": {"endpoint", "sdk"},
+    "google-content": {"endpoint", "client"},
 }
 
 # Apple Ads v5 -> Platform API v1 path mapping (first match wins). {m} = HTTP method if known.
@@ -303,6 +336,7 @@ PATH_HINTS = {
     "ews": re.compile(r"(^|[/_.-])ews([/_.-]|$)|exchange", re.I),
     "hubspot": re.compile(r"hubspot", re.I),
     "keap": re.compile(r"keap|infusion", re.I),
+    "google-content": re.compile(r"merchant|shopping|gmc|content[_-]?api|feed|product", re.I),
 }
 
 
@@ -353,7 +387,7 @@ def render_text(summary, findings, root):
         lines.append("No calls to the covered sunsetting APIs found.")
         return "\n".join(lines)
     for s in summary:
-        when = f"{s['days_left']} days left" if s["days_left"] is not None else ""
+        when = ("already past" if s["days_left"] < 0 else f"{s['days_left']} days left") if s["days_left"] is not None else ""
         hard = "HARD CUTOFF" if s["hard"] else "soft (unsupported)"
         lines.append(f"== {s['name']}: {s['cutoff']} [{hard}] {when}")
         lines.append(f"   {s['code_findings']} code findings in {s['files']} files (+{s['findings']-s['code_findings']} in docs/dependency lines); size: {s['size']}")
@@ -374,7 +408,7 @@ def render_md(summary, findings, root):
         return "\n".join(md) + "\n"
     md += ["| API | Cutoff | Hard? | Days left | Code findings | Files | Size |", "|---|---|---|---|---|---|---|"]
     for s in summary:
-        md.append(f"| {s['name']} | {s['cutoff']} | {'yes' if s['hard'] else 'no'} | {s['days_left']} | {s['code_findings']} | {s['files']} | {s['size']} |")
+        md.append(f"| {s['name']} | {s['cutoff']} | {'yes' if s['hard'] else 'no'} | {'past' if (s['days_left'] is not None and s['days_left'] < 0) else s['days_left']} | {s['code_findings']} | {s['files']} | {s['size']} |")
     for s in summary:
         md += ["", f"## {s['name']}", "", f"Source: {s['source']}  ", f"Replacement: [{s['replacement']}]({s['replacement_url']})", "",
                "| Location | Rule | Code | Suggested change |", "|---|---|---|---|"]

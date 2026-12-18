@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' https://gc.zgo.at; img-src 'self' https://sunsetpatch.goatcounter.com; connect-src 'self' https://sunsetpatch.goatcounter.com; base-uri 'none'">
+<title>Merchant API 401 UNAUTHENTICATED: register your Cloud project with developerRegistration:registerGcp</title>
+<meta name="description" content="Merchant API returns 401 UNAUTHENTICATED until your Google Cloud project is registered once with developerRegistration:registerGcp. The call, the prerequisites and the one-project rule.">
+<link rel="canonical" href="https://beingrealfrank.github.io/sunsetpatch/merchant-api-401-unauthenticated-registration.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://sunsetpatch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">Sunsetpatch</a><nav><a href="./#check">Free check</a><a href="./#prices">Prices</a><a href="guides.html">Guides</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">Google Merchant API</p>
+<h1>Merchant API 401 UNAUTHENTICATED: register your Cloud project first</h1>
+
+<p>The Merchant API needs your Google Cloud project to be registered to your Merchant Center account once. Google calls it <em>"a mandatory, one-time setup process"</em>. A call from a project that has not registered returns <code>401</code> with status <code>UNAUTHENTICATED</code>; registration takes effect within about five minutes.</p>
+<h2>The call</h2>
+<pre>POST https://merchantapi.googleapis.com/accounts/v1/accounts/{ACCOUNT_ID}/developerRegistration:registerGcp
+{"developerEmail": "you@example.com"}</pre>
+<p>The developer email is optional in the request and must not be a service account email.</p>
+<h2>What you need first</h2>
+<ul>
+<li>A production Merchant Center account. Test accounts are not eligible.</li>
+<li>A verified homepage on that account.</li>
+<li>ADMIN access for the identity that calls it.</li>
+<li>A dedicated Google Cloud project. One project can be registered to one Merchant Center account at a time, otherwise you get <code>ALREADY_REGISTERED</code>.</li>
+</ul>
+<p>This is step one of the <a href="google-content-api-for-shopping-to-merchant-api.html">Content API to Merchant API migration</a>, which is forced by the Content API sunset (<a href="https://developers.google.com/shopping-content/guides/sunset" rel="noopener">Google's sunset page</a>).</p>
+
+<div class="stat"><p><b>Stuck on the migration?</b></p><p>Send the free check's output and we quote a fixed price before any work starts.</p><p><a class="btn" href="./#check">Run the free check</a> <a class="btn ghost" href="./#prices">See fixed prices</a></p></div>
+</main>
+<footer class="wrap foot">Sunsetpatch · Frank Gilroy · 147 W Orvilla Rd, Hatfield, PA 19440, USA · <a href="terms.html">Terms</a><br>Not affiliated with or endorsed by Apple, Google, Microsoft, HubSpot or Keap. Dates are from the vendors' own pages, checked November 16, 2026.</footer>
+</body>
+</html>

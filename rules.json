@@ -33,6 +33,14 @@
    "replacement": "HubSpot date-based API versions (e.g. 2026-09)",
    "replacement_url": "https://developers.hubspot.com/docs/api-reference/legacy/migration-guide"
   },
+  "google-content": {
+   "name": "Google Content API for Shopping (v2.1)",
+   "cutoff": "2026-08-18 sunset (requests already fail intermittently; full shutdown early 2027)",
+   "hard": true,
+   "source": "https://developers.google.com/shopping-content/guides/sunset",
+   "replacement": "Google Merchant API (https://merchantapi.googleapis.com/)",
+   "replacement_url": "https://developers.google.com/merchant/api/guides/compatibility/overview"
+  },
   "keap": {
    "name": "Keap (Infusionsoft) XML-RPC API",
    "cutoff": "2027-03-15 (deprecation, no support)",
@@ -182,6 +190,72 @@
    "msg": "HubSpot SDK; check the version targets date-based APIs."
   },
   {
+   "pack": "google-content",
+   "id": "endpoint",
+   "re": "shoppingcontent\\.googleapis\\.com|content\\.googleapis\\.com/content/v2|googleapis\\.com/content/v2(?:\\.1)?/",
+   "msg": "Content API for Shopping endpoint. It sunset on 2026-08-18 and fails intermittently with HTTP 410 now; move to https://merchantapi.googleapis.com/{sub-api}/v1/ (Google's compatibility guide)."
+  },
+  {
+   "pack": "google-content",
+   "id": "client",
+   "re": "build\\(\\s*[\\\"']content[\\\"']\\s*,\\s*[\\\"']v2(?:\\.1)?[\\\"']|google\\.content\\(|content_v2_1|ContentV2_1|Google\\.Apis\\.ShoppingContent|google\\.golang\\.org/api/content/v2|com\\.google\\.api\\.services\\.content|Google[_\\\\]Service[_\\\\]ShoppingContent|\\bShoppingContent\\b",
+   "msg": "Content API client library. Merchant API has its own client libraries (Python, Node.js, Java, PHP, .NET, Go, Ruby); registration of your Cloud project is required once."
+  },
+  {
+   "pack": "google-content",
+   "id": "products-write",
+   "re": "\\.products(?:\\(\\))?\\.(?:insert|update|delete)\\b|ProductsService[^\\n]{0,30}(?:Insert|Update|Delete)",
+   "msg": "products.insert/update/delete become productInputs.insert/patch/delete and need a dataSource; products are no longer written directly. Names are accounts/{account}/products/{languageCode~feedLabel~offerId}."
+  },
+  {
+   "pack": "google-content",
+   "id": "products-read",
+   "re": "\\.products(?:\\(\\))?\\.(?:get|list)\\b",
+   "msg": "products.get/list become GET products/v1/accounts/{account}/products[/{product}]; the product id format changes (contentLanguage~feedLabel~offerId, no channel). Store the returned name."
+  },
+  {
+   "pack": "google-content",
+   "id": "productstatuses",
+   "re": "\\.productstatuses(?:\\(\\))?\\.(?:get|list)\\b|\\bproductstatuses\\b",
+   "msg": "productstatuses is removed; status is part of the Product resource (productStatus) from products.get/list."
+  },
+  {
+   "pack": "google-content",
+   "id": "custombatch",
+   "re": "custombatch|customBatch",
+   "msg": "No customBatch in Merchant API: use async calls or HTTP batching."
+  },
+  {
+   "pack": "google-content",
+   "id": "inventory",
+   "re": "\\.(?:inventory|localinventory|regionalinventory)(?:\\(\\))?\\.(?:set|insert|custombatch|get|list)\\b",
+   "msg": "Inventory moves to inventories/v1/accounts/{a}/products/{p}/localInventories or regionalInventories (insert, list, delete). inventory.set has no confirmed exact equivalent: check Google's inventories guide."
+  },
+  {
+   "pack": "google-content",
+   "id": "reports",
+   "re": "\\.reports(?:\\(\\))?\\.search\\b|MerchantPerformanceView|\\bProductPerformanceView\\b|\\bBestSellers",
+   "msg": "Reports use POST reports/v1/accounts/{a}/reports:search; table names become snake_case (product_performance_view), segment prefixes are dropped, ctr -> clickThroughRate."
+  },
+  {
+   "pack": "google-content",
+   "id": "fields",
+   "re": "\\btargetCountry\\b|\\bfeedId\\b|[\\\"']channel[\\\"']\\s*:\\s*[\\\"'](?:online|local)[\\\"']",
+   "msg": "Renamed fields: targetCountry -> feedLabel, feedId -> dataSource parameter, channel removed (local products: legacy_local=true)."
+  },
+  {
+   "pack": "google-content",
+   "id": "other-services",
+   "re": "\\.(?:datafeeds|datafeedstatuses|accountstatuses|accounttax|shippingsettings|liasettings|orders|orderreturns|orderinvoices|ordertrackingsignals|pos|returnaddress|returnpolicy|collections|promotions|accounts)(?:\\(\\))?\\.(?:insert|list|get|update|delete|custombatch|fetchnow|search|create|patch)\\b",
+   "msg": "Other Content API service: check Google's per-service compatibility page. Orders, returns, pos, orderinvoices and ordertrackingsignals had no confirmed Merchant API mapping when this scanner was updated."
+  },
+  {
+   "pack": "google-content",
+   "id": "sdk",
+   "re": "google-api-python-client|googleapis\\b|google/apiclient|google-api-php-client|google-api-services-content|googleapis/google-api-go-client|google-api-ruby-client|Google\\.Apis\\.ShoppingContent",
+   "msg": "Google API client that includes the Content API; check whether the Content API is still used and move to the Merchant API client."
+  },
+  {
    "pack": "keap",
    "id": "endpoint",
    "re": "infusionsoft\\.com/(?:crm/)?(?:api/)?xmlrpc|/crm/xmlrpc|api/xmlrpc",
@@ -230,6 +304,10 @@
   "keap": [
    "endpoint",
    "sdk"
+  ],
+  "google-content": [
+   "client",
+   "endpoint"
   ]
  },
  "apple_map": [
@@ -404,6 +482,7 @@
   "google-cse": "customsearch|custom_search|(^|[/_.-])cse([/_.-]|$)",
   "ews": "(^|[/_.-])ews([/_.-]|$)|exchange",
   "hubspot": "hubspot",
-  "keap": "keap|infusion"
+  "keap": "keap|infusion",
+  "google-content": "merchant|shopping|gmc|content[_-]?api|feed|product"
  }
 }

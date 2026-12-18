@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' https://gc.zgo.at; img-src 'self' https://sunsetpatch.goatcounter.com; connect-src 'self' https://sunsetpatch.goatcounter.com; base-uri 'none'">
+<title>Google Content API for Shopping to Merchant API migration: HTTP 410 errors now, shutdown early 2027</title>
+<meta name="description" content="Content API for Shopping sunset on August 18, 2026 and fails with 410 errors; full shutdown is early 2027. Endpoint map to the Merchant API, ID and field changes, and the registration step.">
+<link rel="canonical" href="https://beingrealfrank.github.io/sunsetpatch/google-content-api-for-shopping-to-merchant-api.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://sunsetpatch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">Sunsetpatch</a><nav><a href="./#check">Free check</a><a href="./#prices">Prices</a><a href="guides.html">Guides</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">Google Content API for Shopping · early 2027</p>
+<h1>Content API for Shopping is failing with 410: moving to the Merchant API</h1>
+
+<p>Google's Content API for Shopping has already hit its sunset. Google's own page says it <em>"officially reached its sunset on August 18, 2026"</em>. Since September 1, 2026, requests from projects without an active extension intermittently fail with <b>HTTP 410 Gone</b>, more often as time goes on, until every request fails at full decommission, which Google lists as <em>"Early 2027"</em> and says is subject to revision (<a href="https://developers.google.com/shopping-content/guides/sunset" rel="noopener">Google's sunset page</a>). The extension request form stopped accepting submissions after December 11, 2026. The replacement is the <b>Merchant API</b>.</p>
+<h2>Who is affected</h2>
+<ul>
+<li>Anyone whose own code or script calls <code>shoppingcontent.googleapis.com/content/v2.1/</code>: product feed pushers, inventory sync jobs, reporting scripts, Merchant Center dashboards.</li>
+<li>Apps built on <code>google-api-python-client</code> (<code>build("content", "v2.1")</code>), the Node <code>googleapis</code> package (<code>google.content(...)</code>), and the PHP, Java, Go, Ruby and .NET Google API clients that include the Content API.</li>
+<li><b>Not you</b> if you only reach Merchant Center through an ecommerce platform: Google says the platform partner handles the migration and no action is required on your side.</li>
+</ul>
+<h2>What changes (from Google's compatibility guides)</h2>
+<table class="dates">
+<tr><th>Content API v2.1</th><th>Merchant API</th></tr>
+<tr><td><code>https://shoppingcontent.googleapis.com/content/v2.1/{merchantId}/...</code></td><td><code>https://merchantapi.googleapis.com/{sub-api}/v1/accounts/{account}/...</code> (for example <code>products/v1</code>, <code>inventories/v1</code>, <code>accounts/v1</code>, <code>reports/v1</code>)</td></tr>
+<tr><td><code>products.get</code>, <code>products.list</code></td><td><code>GET products/v1/accounts/{account}/products/{product}</code> and <code>.../products</code></td></tr>
+<tr><td><code>products.insert</code></td><td><code>productInputs.insert</code> (<code>POST products/v1/accounts/{account}/productInputs:insert</code>) with a required <code>dataSource</code></td></tr>
+<tr><td><code>products.update</code>, <code>products.delete</code></td><td><code>productInputs.patch</code> (behaves significantly differently and persists) and <code>productInputs.delete</code>, both needing a <code>dataSource</code></td></tr>
+<tr><td><code>productstatuses.get</code>, <code>.list</code></td><td>Removed. Status is part of the <code>Product</code> resource (<code>productStatus</code>), from <code>products.get</code> and <code>products.list</code></td></tr>
+<tr><td><code>products.custombatch</code>, <code>productstatuses.custombatch</code></td><td>No equivalent: use async calls or HTTP batching</td></tr>
+<tr><td>Local and regional inventory</td><td><code>inventories/v1/accounts/{a}/products/{p}/localInventories</code> and <code>regionalInventories</code> (insert, list, delete). Google's page does not spell out an exact <code>inventory.set</code> equivalent, so check it</td></tr>
+<tr><td>Reports (<code>MerchantPerformanceView</code> and others)</td><td><code>POST reports/v1/accounts/{account}/reports:search</code> with snake_case table names (<code>product_performance_view</code>), segment prefixes dropped, <code>ctr</code> becomes <code>clickThroughRate</code></td></tr>
+</table>
+<h2>Field and ID changes that break code</h2>
+<ul>
+<li><b>Product ID.</b> <code>online:en:US:sku123</code> becomes the resource name <code>accounts/12345/products/en~US~sku123</code> (language, feed label, offer id; no channel). Store the <code>name</code> the API returns instead of building it. Names with special characters need unpadded base64url encoding.</li>
+<li><code>targetCountry</code> becomes <code>feedLabel</code>; <code>feedId</code> becomes the <code>dataSource</code> parameter; <code>channel</code> is removed (local products set <code>legacy_local</code> to true).</li>
+<li>Price <code>value</code> and <code>currency</code> become <code>amountMicros</code> and <code>currencyCode</code>; <code>gtin</code> becomes <code>gtins</code>; <code>sizes</code> becomes <code>size</code>; attributes move under <code>productAttributes</code>.</li>
+<li>Keep the same <code>offerId</code> when you re-insert a product, to preserve its history.</li>
+</ul>
+<h2>The step people miss: register your Cloud project</h2>
+<p>Google calls registration <em>"a mandatory, one-time setup process"</em> per Google Cloud project. Call <code>POST https://merchantapi.googleapis.com/accounts/v1/accounts/{ACCOUNT_ID}/developerRegistration:registerGcp</code> once, with the developer email. It needs a production Merchant Center account, ADMIN access and a dedicated Cloud project. Until then calls return <code>401 UNAUTHENTICATED</code>; it takes effect within about five minutes. See <a href="merchant-api-401-unauthenticated-registration.html">the 401 guide</a>.</p>
+<h2>What this guide does not cover</h2>
+<p>Google's pages I read do not give a Merchant API mapping for <b>orders, returns, pos, order invoices and order tracking signals</b>, so do not assume one exists. Check Google's per-service compatibility pages before you plan that part. I also could not confirm the OAuth scope string or the per-language package names from a Google page, so verify them in Google's client-library docs.</p>
+<h2>Do now</h2>
+<ol>
+<li>Find every caller: the <a href="./#check">free check</a> has a Content API pack, or use the <a href="find-sunsetting-api-calls-in-your-code.html">grep patterns</a>.</li>
+<li>Register one Cloud project and test a read call (<code>products.list</code>) against Merchant API.</li>
+<li>Move writes to <code>productInputs</code> against a data source you control; move reports last.</li>
+</ol>
+
+<div class="stat"><p><b>Want it done for you?</b></p><p>Send the free check's output and we quote a fixed price before any work starts.</p><p><a class="btn" href="./#check">Run the free check</a> <a class="btn ghost" href="./#prices">See fixed prices</a></p></div>
+</main>
+<footer class="wrap foot">Sunsetpatch · Frank Gilroy · 147 W Orvilla Rd, Hatfield, PA 19440, USA · <a href="terms.html">Terms</a><br>Not affiliated with or endorsed by Apple, Google, Microsoft, HubSpot or Keap. Dates are from the vendors' own pages, checked November 16, 2026.</footer>
+</body>
+</html>
