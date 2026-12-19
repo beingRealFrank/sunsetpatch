@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' https://gc.zgo.at; img-src 'self' https://sunsetpatch.goatcounter.com; connect-src 'self' https://sunsetpatch.goatcounter.com; base-uri 'none'">
+<title>Google Ads scripts and Apps Script ShoppingContent to the Merchant API advanced service</title>
+<meta name="description" content="Google Ads scripts and Apps Script projects using the ShoppingContent advanced service call the sunset Content API. The Merchant API advanced service replaces it; how to enable it and what changes.">
+<link rel="canonical" href="https://beingrealfrank.github.io/sunsetpatch/apps-script-google-ads-scripts-shoppingcontent-to-merchant-api.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://sunsetpatch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">Sunsetpatch</a><nav><a href="./#check">Free check</a><a href="./#prices">Prices</a><a href="guides.html">Guides</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">Apps Script · Google Ads scripts</p>
+<h1>Google Ads scripts: ShoppingContent is sunset, use the Merchant API service</h1>
+
+<p>Google Ads scripts and Apps Script projects often reach Merchant Center through the <code>ShoppingContent</code> advanced service (for example <code>ShoppingContent.Productstatuses.list(merchantId, ...)</code>). That service wraps the Content API for Shopping. Google's Ads Scripts page says: <em>"the Content API for Shopping will be sunset on August 18, 2026. Use the Merchant API ... instead"</em> (<a href="https://developers.google.com/google-ads/scripts/docs/features/advanced-apis" rel="noopener">Google Ads Scripts advanced APIs</a>). Apps Script's own ShoppingContent page, as I read it, carries no deprecation notice, so do not rely on it staying alive.</p>
+<h2>There is a replacement advanced service</h2>
+<p>Apps Script has a Merchant API advanced service (<a href="https://developers.google.com/apps-script/advanced/merchant-api" rel="noopener">Google's page</a>) with versioned sub-APIs. You enable it in <code>appsscript.json</code> with <code>"serviceId": "merchantapi"</code>, a sub-API <code>version</code> such as <code>"products_v1"</code> and a <code>userSymbol</code> such as <code>"MerchantApiProducts"</code>. Google's samples call it like this:</p>
+<pre>MerchantApiProducts.Accounts.Products.list(parent, {pageToken: ..., pageSize: ...})</pre>
+<p>and the same pattern for reports: <code>MerchantApiReports.Accounts.Reports.search(...)</code>. Google says to link the script to a standard Google Cloud project. Google Ads Scripts lists the Merchant API as an advanced API too (see the Ads Scripts page above).</p>
+<h2>What changes in a typical script</h2>
+<ul>
+<li><code>ShoppingContent.Productstatuses.list(merchantId, ...)</code> has no direct counterpart: the status is part of each product from the Products list (<code>productStatus</code>).</li>
+<li>The merchant id becomes an account name, <code>accounts/{id}</code>, in the <code>parent</code> argument.</li>
+<li>Product ids change format (<code>online:en:US:sku</code> becomes <code>en~US~sku</code>); filters that match on <code>productId</code> substrings need rewriting.</li>
+<li>The page size and paging parameters change names; the sample above uses <code>pageSize</code>.</li>
+<li>Register your Cloud project once, see the <a href="merchant-api-401-unauthenticated-registration.html">registration guide</a>.</li>
+</ul>
+<p>I could not find a Google page with a <code>UrlFetchApp</code> example for <code>merchantapi.googleapis.com</code>, so use the advanced service rather than hand-rolled fetches. Google's page for the Products sub-API <code>list</code> method defaults to 25 products per page (maximum 1000) and returns <code>products</code> and <code>nextPageToken</code>; each product has <code>name</code>, <code>offerId</code> and a <code>productStatus</code> with <code>destinationStatuses</code> (each with <code>approvedCountries</code>, <code>pendingCountries</code> and <code>disapprovedCountries</code>) and <code>itemLevelIssues</code>.</p>
+<h2>Find affected scripts</h2>
+<pre>grep -rnE "ShoppingContent\.|Shopping content" .</pre>
+<p>Check the Advanced APIs list of each Ads account script and each Apps Script project, not only the code. The full map is in the <a href="google-content-api-for-shopping-to-merchant-api.html">Content API migration guide</a>.</p>
+
+<h2>Related guides</h2>
+<ul><li><a href="google-content-api-for-shopping-to-merchant-api.html">Content API for Shopping is failing with 410: moving to the Merchant API</a></li><li><a href="content-api-for-shopping-410-gone-content-api-sunset.html">Content API for Shopping returns 410 Gone: it is the sunset, not an outage</a></li><li><a href="merchant-api-401-unauthenticated-registration.html">Merchant API 401 UNAUTHENTICATED: register your Cloud project first</a></li><li><a href="google-api-python-client-content-v2-1-to-merchant-api.html">Python: build(&#x27;content&#x27;, &#x27;v2.1&#x27;) stops working, move to the Merchant API</a></li><li><a href="nodejs-googleapis-google-content-to-merchant-api.html">Node.js: google.content(&#x27;v2.1&#x27;) is on the sunset API</a></li><li><a href="php-google-service-shoppingcontent-to-merchant-api.html">PHP: ShoppingContent calls the sunset API</a></li><li><a href="java-go-ruby-dotnet-content-api-to-merchant-api.html">Java, Go, Ruby, .NET: Content API clients on the sunset API</a></li><li><a href="api-shutdown-calendar-2027.html">API shutdown calendar for 2027</a></li><li><a href="find-sunsetting-api-calls-in-your-code.html">How to find every sunsetting API call in your code</a></li></ul>
+<div class="stat"><p><b>A script of yours to port?</b></p><p>Send the script and we quote a fixed price before any work starts.</p><p><a class="btn" href="./#check">Run the free check</a> <a class="btn ghost" href="./#prices">See fixed prices</a></p></div>
+</main>
+<footer class="wrap foot">Sunsetpatch · Frank Gilroy · 147 W Orvilla Rd, Hatfield, PA 19440, USA · <a href="terms.html">Terms</a><br>Not affiliated with or endorsed by Apple, Google, Microsoft, HubSpot or Keap. Dates are from the vendors' own pages, checked November 16, 2026.</footer>
+</body>
+</html>

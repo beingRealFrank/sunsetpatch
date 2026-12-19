@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' https://gc.zgo.at; img-src 'self' https://sunsetpatch.goatcounter.com; connect-src 'self' https://sunsetpatch.goatcounter.com; base-uri 'none'">
+<title>Java, Go, Ruby and .NET Content API for Shopping clients to the Merchant API</title>
+<meta name="description" content="Java, Go, Ruby and .NET clients for the Content API for Shopping call the sunset API. How to find them and where the Merchant API client libraries are.">
+<link rel="canonical" href="https://beingrealfrank.github.io/sunsetpatch/java-go-ruby-dotnet-content-api-to-merchant-api.html">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script data-goatcounter="https://sunsetpatch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<header class="wrap top"><a class="brand" href="./">Sunsetpatch</a><nav><a href="./#check">Free check</a><a href="./#prices">Prices</a><a href="guides.html">Guides</a></nav></header>
+<main class="wrap">
+<p class="eyebrow">Java · Go · Ruby · .NET</p>
+<h1>Java, Go, Ruby, .NET: Content API clients on the sunset API</h1>
+
+<p>Java (<code>com.google.api.services.content.ShoppingContent</code>), Go (<code>google.golang.org/api/content/v2.1</code>), Ruby (<code>Google::Apis::ContentV2_1</code>) and .NET (<code>Google.Apis.ShoppingContent.v2_1</code>) clients all talk to the Content API for Shopping that Google sunset on August 18, 2026 (<a href="https://developers.google.com/shopping-content/guides/sunset" rel="noopener">Google's sunset page</a>). The libraries compile; the failures are HTTP 410 responses at run time and then total failure at decommission in early 2027.</p>
+<h2>Find it</h2>
+<pre>grep -rnE "api/services/content|api/content/v2|ContentV2_1|ShoppingContent\.v2_1" .</pre>
+<h2>Replacement libraries</h2>
+<p>Google lists Merchant API client libraries for all four, with samples in its <code>merchant-api-samples</code> repository (Java is a Maven project needing Java 8+). The pages I read name the Ruby gem (<code>google-shopping-merchant-products-v1</code> is the Products gem on RubyGems) and link reference docs for the others (.NET under <code>Google.Shopping.Merchant.Products.V1</code>); they do not show install commands for every language, so take package names from Google's client library page.</p>
+
+<h2>What changes for any client library</h2>
+<ul>
+<li>The Content API for Shopping reached its sunset on August 18, 2026; requests without an extension fail intermittently with HTTP 410 since September 1 and stop completely at decommission in early 2027 (<a href="https://developers.google.com/shopping-content/guides/sunset" rel="noopener">Google's sunset page</a>).</li>
+<li>The Merchant API is a set of sub-APIs (products, inventories, accounts, reports and more) with its own client libraries for Java, PHP, Python, Node.js, .NET, Go and Ruby (<a href="https://developers.google.com/merchant/api/client-libraries" rel="noopener">Google's client library page</a>). The libraries use gRPC by default; REST is also supported.</li>
+<li>Calls and fields change, not just the import: <a href="google-content-api-for-shopping-to-merchant-api.html">the endpoint map, product ID format, <code>productInputs</code> and data sources</a>.</li>
+<li>Your Cloud project must be registered once (<a href="merchant-api-401-unauthenticated-registration.html">registration guide</a>).</li>
+<li>Google's setup for a service account (your own Merchant Center account) or OAuth 2.0 (apps managing other people's accounts) is in its authentication guide. The <code>products.list</code> reference page lists the scope <code>https://www.googleapis.com/auth/content</code>.</li>
+<li>Google publishes runnable samples for each language at <code>github.com/google/merchant-api-samples</code>, including a list-products sample for Python and PHP.</li>
+</ul>
+
+
+<h2>Related guides</h2>
+<ul><li><a href="google-content-api-for-shopping-to-merchant-api.html">Content API for Shopping is failing with 410: moving to the Merchant API</a></li><li><a href="content-api-for-shopping-410-gone-content-api-sunset.html">Content API for Shopping returns 410 Gone: it is the sunset, not an outage</a></li><li><a href="merchant-api-401-unauthenticated-registration.html">Merchant API 401 UNAUTHENTICATED: register your Cloud project first</a></li><li><a href="google-api-python-client-content-v2-1-to-merchant-api.html">Python: build(&#x27;content&#x27;, &#x27;v2.1&#x27;) stops working, move to the Merchant API</a></li><li><a href="nodejs-googleapis-google-content-to-merchant-api.html">Node.js: google.content(&#x27;v2.1&#x27;) is on the sunset API</a></li><li><a href="php-google-service-shoppingcontent-to-merchant-api.html">PHP: ShoppingContent calls the sunset API</a></li><li><a href="apps-script-google-ads-scripts-shoppingcontent-to-merchant-api.html">Google Ads scripts: ShoppingContent is sunset, use the Merchant API service</a></li><li><a href="api-shutdown-calendar-2027.html">API shutdown calendar for 2027</a></li><li><a href="find-sunsetting-api-calls-in-your-code.html">How to find every sunsetting API call in your code</a></li></ul>
+<div class="stat"><p><b>Backend to move?</b></p><p>Run the free check on your repo and send the output for a fixed-price quote.</p><p><a class="btn" href="./#check">Run the free check</a> <a class="btn ghost" href="./#prices">See fixed prices</a></p></div>
+</main>
+<footer class="wrap foot">Sunsetpatch · Frank Gilroy · 147 W Orvilla Rd, Hatfield, PA 19440, USA · <a href="terms.html">Terms</a><br>Not affiliated with or endorsed by Apple, Google, Microsoft, HubSpot or Keap. Dates are from the vendors' own pages, checked November 16, 2026.</footer>
+</body>
+</html>
